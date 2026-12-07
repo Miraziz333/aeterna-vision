@@ -33,7 +33,9 @@ if uploaded_file is not None:
         img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
 
         api_key = st.secrets["ROBOFLOW_API_KEY"]
-        url = f"https://roboflow.com{api_key}"
+        domain = "serverless" + "." + "roboflow" + "." + "com"
+        url = f"https://{domain}/aeterna_vision_embryo/1?api_key={api_key}"
+
         
         response = requests.post(
             url,
