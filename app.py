@@ -1,8 +1,8 @@
 import streamlit as st
-from inference_sdk import InferenceHTTPClient
+import requests
 from PIL import Image, ImageDraw
-import tempfile
-import os
+import base64
+import io
 
 st.set_page_config(page_title="Aeterna Vision | AI Embryology", page_icon="🔬", layout="wide")
 
@@ -28,16 +28,19 @@ if uploaded_file is not None:
     image = Image.open(uploaded_file).convert("RGB")
     
     with st.spinner("Нейросеть анализирует структуру эмбриона..."):
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as tmp:
-            image.save(tmp.name)
-            tmp_path = tmp.name
+        buffered = io.BytesIO()
+        image.save(buffered, format="JPEG")
+        img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
 
-        client = InferenceHTTPClient(
-            api_url="https://roboflow.com",
-            api_key=st.secrets["ROBOFLOW_API_KEY"]
+        api_key = st.secrets["ROBOFLOW_API_KEY"]
+        url = f"https://roboflow.com{api_key}"
+        
+        response = requests.post(
+            url,
+            data=img_str,
+            headers={"Content-Type": "application/x-www-form-urlencoded"}
         )
-        result = client.infer(tmp_path, model_id="aeterna_vision_embryo/1")
-        os.remove(tmp_path)
+        result = response.json()
 
     annotated_img = image.copy()
     draw = ImageDraw.Draw(annotated_img, "RGBA")
