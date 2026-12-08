@@ -29,11 +29,13 @@ col_m4.metric("Скорость анализа", "14.8 мс")
 
 st.divider()
 
-# ВПИШИ СЮДА 3 ТОЧНЫХ ИМЕНИ ФАЙЛОВ ИЗ ТВОЕГО GITHUB:
+# ПЕРВУЮ СТРОКУ НЕ ТРОГАЙ — ОНА ДЕРЖИТ ЭКРАН ЧИСТЫМ ПРИ ЗАХОДЕ.
+# В СЛЕДУЮЩИХ ТРЕХ ВПИШИ СВОИ ТОЧНЫЕ ИМЕНА ФАЙЛОВ С GITHUB:
 DEMO_FILES = {
-        "Пример 1 — Отличный эмбрион (Эталон: 3AA | 3-0-0)": "538_01.png",
-        "Пример 2 — Пограничный эмбрион (Эталон: 2CB | 2-2-1)": "572_03.png",
-        "Пример 3 — Ранняя / Неопределенная стадия (Эталон: 0-3-3)": "577_01.png"
+    "— Выберите тестовый снимок из списка —": None,
+    "Пример 1 — Отличный эмбрион (Эталон: 3AA | 3-0-0)": "538_01.png",
+    "Пример 2 — Пограничный эмбрион (Эталон: 2CB | 2-2-1)": "572_03.png",
+    "Пример 3 — Ранняя / Неопределенная стадия (Эталон: 0-3-3)": "577_01.png"
 
 }
 
@@ -50,11 +52,12 @@ file_label = "sample.png"
 if mode == "Выбрать встроенный пример (Демо в 1 клик)":
     selected_demo = st.selectbox("Тестовые кадры из открытой базы:", list(DEMO_FILES.keys()))
     demo_path = DEMO_FILES[selected_demo]
-    if os.path.exists(demo_path):
-        image = Image.open(demo_path).convert("RGB")
-        file_label = demo_path
-    else:
-        st.warning(f"Файл `{demo_path}` не найден. Укажите точное имя файла в списке DEMO_FILES.")
+    if demo_path is not None:
+        if os.path.exists(demo_path):
+            image = Image.open(demo_path).convert("RGB")
+            file_label = demo_path
+        else:
+            st.warning(f"Файл `{demo_path}` не найден. Укажите точное имя файла в списке DEMO_FILES.")
 else:
     uploaded_file = st.file_uploader("Загрузите снимок (PNG, JPG, JPEG)", type=["png", "jpg", "jpeg"])
     if uploaded_file is not None:
