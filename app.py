@@ -16,69 +16,72 @@ st.markdown("""
         footer {visibility: hidden;}
         .stAppDeployButton {display:none;}
 
-        @keyframes pulseCore {
-            0% { transform: scale(0); opacity: 0; }
-            40% { transform: scale(1.3); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
+        @keyframes lineGrow {
+            0% { transform: scaleY(0); opacity: 0; }
+            40% { transform: scaleY(1); opacity: 1; }
+            100% { transform: scaleY(1); opacity: 0.6; }
         }
-        @keyframes slideLeft {
-            0% { transform: translateX(35px); opacity: 0; }
+        @keyframes slideLeftSlow {
+            0% { transform: translateX(45px); opacity: 0; }
+            30% { opacity: 0; }
             100% { transform: translateX(0); opacity: 1; }
         }
-        @keyframes slideRight {
-            0% { transform: translateX(-35px); opacity: 0; }
+        @keyframes slideRightSlow {
+            0% { transform: translateX(-45px); opacity: 0; }
+            30% { opacity: 0; }
             100% { transform: translateX(0); opacity: 1; }
         }
-        @keyframes fadeInSub {
-            0% { opacity: 0; transform: translateY(6px); }
-            100% { opacity: 1; transform: translateY(0); }
+        @keyframes fadeInSubSlow {
+            0% { opacity: 0; transform: translateY(8px); }
+            100% { opacity: 0.85; transform: translateY(0); }
         }
 
         .aeterna-hero {
             display: flex;
             align-items: center;
-            gap: 14px;
-            padding: 10px 0 4px 0;
+            gap: 16px;
+            padding: 12px 0 6px 0;
         }
         .aeterna-ligature {
-            font-size: 46px;
+            font-size: 48px;
             font-weight: 800;
-            color: #A3E635;
+            color: inherit;
             line-height: 1;
-            animation: slideLeft 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: slideLeftSlow 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
-        .aeterna-core {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #A3E635;
-            box-shadow: 0 0 12px #A3E635;
-            animation: pulseCore 0.6s ease-out forwards;
+        .aeterna-divider {
+            width: 2px;
+            height: 38px;
+            background-color: currentColor;
+            opacity: 0.6;
+            animation: lineGrow 1.2s ease-out forwards;
         }
         .aeterna-wordmark {
             font-size: 38px;
             font-weight: 700;
-            letter-spacing: 2px;
+            letter-spacing: 2.5px;
+            color: inherit;
             line-height: 1;
-            animation: slideRight 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: slideRightSlow 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
         .aeterna-sub {
             font-size: 15px;
             opacity: 0;
-            margin-bottom: 18px;
-            animation: fadeInSub 0.8s ease-out 0.5s forwards;
+            margin-bottom: 20px;
+            animation: fadeInSubSlow 1.2s ease-out 1.2s forwards;
         }
     </style>
 
     <div class="aeterna-hero">
         <div class="aeterna-ligature">æ</div>
-        <div class="aeterna-core"></div>
+        <div class="aeterna-divider"></div>
         <div class="aeterna-wordmark">ÆTERNA Vision</div>
     </div>
     <div class="aeterna-sub">
         Система поддержки принятия врачебных решений (СППВР) для клинической эмбриологии
     </div>
 """, unsafe_allow_html=True)
+
 
 
 col_m1, col_m2, col_m3, col_m4 = st.columns(4)
@@ -251,6 +254,11 @@ if image is not None:
 
 st.divider()
 st.caption(
-    "⚖️ **Биоэтический стандарт ÆTERNA BioEthics (Human-in-the-Loop):** Алгоритм оценивает исключительно морфометрию ICM "
-    "и не заменяет клиническую экспертизу врача-эмбриолога."
+
+    "🔬 **Статус системы: Исследовательский MVP-прототип (v1.0) | Биоэтический протокол ÆTERNA (Human-in-the-Loop).** "
+    "Демонстрационные снимки являются полностью обезличенными образцами из открытого академического датасета "
+    "и не содержат персональных данных пациентов. Система не является зарегистрированным медицинским изделием, "
+    "оценивает исключительно морфометрию ICM и не заменяет клиническую экспертизу врача-эмбриолога."
+
+
 )
