@@ -15,11 +15,71 @@ st.markdown("""
         header {visibility: hidden;}
         footer {visibility: hidden;}
         .stAppDeployButton {display:none;}
+
+        @keyframes pulseCore {
+            0% { transform: scale(0); opacity: 0; }
+            40% { transform: scale(1.3); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes slideLeft {
+            0% { transform: translateX(35px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideRight {
+            0% { transform: translateX(-35px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeInSub {
+            0% { opacity: 0; transform: translateY(6px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .aeterna-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 0 4px 0;
+        }
+        .aeterna-ligature {
+            font-size: 46px;
+            font-weight: 800;
+            color: #A3E635;
+            line-height: 1;
+            animation: slideLeft 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .aeterna-core {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #A3E635;
+            box-shadow: 0 0 12px #A3E635;
+            animation: pulseCore 0.6s ease-out forwards;
+        }
+        .aeterna-wordmark {
+            font-size: 38px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            line-height: 1;
+            animation: slideRight 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .aeterna-sub {
+            font-size: 15px;
+            opacity: 0;
+            margin-bottom: 18px;
+            animation: fadeInSub 0.8s ease-out 0.5s forwards;
+        }
     </style>
+
+    <div class="aeterna-hero">
+        <div class="aeterna-ligature">æ</div>
+        <div class="aeterna-core"></div>
+        <div class="aeterna-wordmark">ÆTERNA Vision</div>
+    </div>
+    <div class="aeterna-sub">
+        Система поддержки принятия врачебных решений (СППВР) для клинической эмбриологии
+    </div>
 """, unsafe_allow_html=True)
 
-st.title("æ | ÆTERNA Vision")
-st.caption("Система поддержки принятия врачебных решений (СППВР) для клинической эмбриологии")
 
 col_m1, col_m2, col_m3, col_m4 = st.columns(4)
 col_m1.metric("Точность сегментации (mAP@50)", "98.1%")
