@@ -209,7 +209,7 @@ if image is not None:
         )
 
         if verified:
-                    if verified:
+                    
             w, h = image.size
             combo = Image.new("RGB", (w * 2 + 16, h), (255, 255, 255))
             combo.paste(image, (0, 0))
@@ -236,11 +236,6 @@ if image is not None:
                 )
         else:
             st.warning("Отметьте галочку верификации выше, чтобы скачать протокол и снимок.")
-
-
-
-
-
 
 
 st.divider()
