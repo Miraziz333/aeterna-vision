@@ -121,10 +121,17 @@ else:
         image = Image.open(uploaded_file).convert("RGB")
         file_label = uploaded_file.name
 
-def image_to_base64(img: Image.Image) -> str:
+
+def make_comparison_image(orig: Image.Image, seg: Image.Image) -> bytes:
+    w, h = orig.size
+    gap = 20
+    canvas = Image.new("RGB", (w * 2 + gap, h), (255, 255, 255))
+    canvas.paste(orig, (0, 0))
+    canvas.paste(seg, (w + gap, 0))
     buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return base64.b64encode(buf.getvalue()).decode("utf-8")
+    canvas.save(buf, format="PNG")
+    return buf.getvalue()
+
 
 if image is not None:
     with st.spinner("Нейросеть анализирует внутреннюю клеточную массу (ICM)..."):
@@ -218,7 +225,6 @@ if image is not None:
             te_val = st.selectbox("Трофэктодерма TE (ввод врача):", ["A", "B", "C"], index=1)
 
         gardner_code = f"{exp_val}{icm_val}{te_val}"
-
         st.info(f"📋 **Подтверждённый врачом индекс по шкале Гарднера:** `{gardner_code}`")
 
         doctor_name = st.text_input(
@@ -235,23 +241,67 @@ if image is not None:
             "Итоговое клиническое решение принимается врачом."
         )
 
-        timestamp_str = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
+        now_dt = datetime.now()
+        timestamp_str = now_dt.strftime("%d.%m.%Y %H:%M:%S")
+        file_ts = now_dt.strftime("%Y%m%d_%H%M")
         specialist_label = doctor_name.strip() if doctor_name.strip() else "Не указан (тестовый режим)"
         notes_label = doctor_notes.strip() if doctor_notes.strip() else "Без дополнительных примечаний"
 
-        txt_report = (
-            f"====================================================\n"
-            f"ÆTERNA Vision | ПРОТОКОЛ МОРФОМЕТРИЧЕСКОГО АНАЛИЗА\n"
-            f"====================================================\n"
-            f"Дата и время формирования: {timestamp_str}\n"
-            f"Файл снимка: {file_label}\n"
-            f"Специалист (врач-эмбриолог): {specialist_label}\n\n"
-            f"1. ДАННЫЕ АВТОМАТИЧЕСКОГО АНАЛИЗА ИИ (ТОЛЬКО ICM)\n"
-            f"- Уверенность сегментации: {conf}%\n"
-            f"- Относительная площадь ICM: {icm_area_pct}%\n"
-            f"- Индекс компактности ICM (0-1): {compactness}\n"
-            f"- Предварительный класс ICM (ИИ): {icm_grade_ai}\n\n"
-            f"2. КЛИНИЧЕСКАЯ ВЕРИФИКАЦИЯ ВРАЧА (ШКАЛА ГАРДНЕРА)\n"
-            f"- Стадия расширения (EXP): {exp_val}\n"
-            f"- Внутренняя клеточная масса (ICM): {icm_val}\n"
-            f"- Трофэктодерма (TE): {te_val}\n"
+        txt_lines = [
+            "====================================================",
+            "ÆTERNA Vision | ПРОТОКОЛ МОРФОМЕТРИЧЕСКОГО АНАЛИЗА",
+            "====================================================",
+            f"Дата и время формирования: {timestamp_str}",
+            f"Файл снимка: {file_label}",
+            f"Специалист (врач-эмбриолог): {specialist_label}",
+            "",
+            "1. ДАННЫЕ АВТОМАТИЧЕСКОГО АНАЛИЗА ИИ (ТОЛЬКО ICM)",
+            f"- Уверенность сегментации: {conf}%",
+            f"- Относительная площадь ICM: {icm_area_pct}%",
+            f"- Индекс компактности ICM (0-1): {compactness}",
+            f"- Предварительный класс ICM (ИИ): {icm_grade_ai}",
+            "",
+            "2. КЛИНИЧЕСКАЯ ВЕРИФИКАЦИЯ ВРАЧА (ШКАЛА ГАРДНЕРА)",
+Используйте код с осторожностью.
+f"- Стадия расширения (EXP): {exp_val}",
+f"- Внутренняя клеточная масса (ICM): {icm_val}",
+f"- Трофэктодерма (TE): {te_val}",
+f"- ИТОГОВЫЙ ИНДЕКС ГАРДНЕРА: {gardner_code}",
+f"- Примечание врача: {notes_label}",
+"",
+"3. БИОЭТИЧЕСКИЙ И ЮРИДИЧЕСКИЙ СТАТУС (HUMAN-IN-THE-LOOP)",
+"Система ÆTERNA Vision является вспомогательным исследовательским",
+"инструментом (RUO / СППВР) и не является медицинским изделием.",
+"Окончательная оценка и клиническая ответственность принадлежат врачу.",
+"Статус верификации: ПОДТВЕРЖДЕНО СПЕЦИАЛИСТОМ."
+]
+txt_report = "\n".join(txt_lines)
+comparison_png = make_comparison_image(image, annotated_img)
+if verified:
+b1, b2 = st.columns(2)
+with b1:
+st.download_button(
+label="📥 Скачать итоговый клинический протокол (TXT)",
+data=txt_report.encode("utf-8"),
+file_name=f"AETERNA_Protocol_{gardner_code}{file_ts}.txt",
+mime="text/plain",
+use_container_width=True
+)
+with b2:st.download_button(
+label="🖼️ Скачать сравнительный снимок (До / Сегментация PNG)",
+data=comparison_png,
+file_name=f"AETERNA_Segmentation{gardner_code}_{file_ts}.png",
+mime="image/png",
+use_container_width=True
+)
+else:
+st.warning("Отметьте чекбокс верификации выше, чтобы сформировать и скачать итоговый клинический протокол.")
+else:
+st.warning("Нейросеть не обнаружила структуру ICM на данном снимке. Попробуйте другой кадр или проверьте фокусировку.")
+st.divider()
+st.caption(
+"🔬 Статус системы: Исследовательский MVP-прототип (v1.0) | Биоэтический протокол ÆTERNA (Human-in-the-Loop). "
+"Демонстрационные снимки являются полностью обезличенными образцами из открытого академического датасета и не содержат "
+"персональных данных пациентов. Система не является зарегистрированным медицинским изделием, оценивает исключительно "
+"морфометрию ICM и не заменяет клиническую экспертизу врача-эмбриолога."
+)
