@@ -209,19 +209,45 @@ if image is not None:
         )
 
         if verified:
-            st.download_button(
-                label="📥 Скачать итоговый клинический протокол (TXT)",
-                data=txt_report.encode("utf-8"),
-                file_name=f"AETERNA_{gardner_code}.txt",
-                mime="text/plain"
-            )
+                    if verified:
+            w, h = image.size
+            combo = Image.new("RGB", (w * 2 + 16, h), (255, 255, 255))
+            combo.paste(image, (0, 0))
+            combo.paste(annotated_img, (w + 16, 0))
+            img_buf = io.BytesIO()
+            combo.save(img_buf, format="PNG")
+
+            b1, b2 = st.columns(2)
+            with b1:
+                st.download_button(
+                    label="📥 Скачать клинический протокол (TXT)",
+                    data=txt_report.encode("utf-8"),
+                    file_name=f"AETERNA_{gardner_code}.txt",
+                    mime="text/plain",
+                    use_container_width=True
+                )
+            with b2:
+                st.download_button(
+                    label="🖼️ Скачать снимок сегментации (До / После PNG)",
+                    data=img_buf.getvalue(),
+                    file_name=f"AETERNA_ICM_{gardner_code}.png",
+                    mime="image/png",
+                    use_container_width=True
+                )
         else:
-            st.warning("Отметьте галочку верификации выше, чтобы скачать протокол.")
-    else:
-        st.warning("Структура ICM не обнаружена на снимке.")
+            st.warning("Отметьте галочку верификации выше, чтобы скачать протокол и снимок.")
+
+
+
+
+
+
 
 st.divider()
 st.caption(
     "🔬 Статус системы: Исследовательский MVP-прототип (v1.0) | Биоэтический протокол ÆTERNA (Human-in-the-Loop). "
-    "Система не является зарегистрированным медицинским изделием и не заменяет клиническую экспертизу врача-эмбриолога."
+    "Демонстрационные снимки являются полностью обезличенными образцами из открытого академического датасета и не содержат "
+    "персональных данных пациентов. Система не является зарегистрированным медицинским изделием, оценивает исключительно "
+    "морфометрию ICM и не заменяет клиническую экспертизу врача-эмбриолога."
 )
+
