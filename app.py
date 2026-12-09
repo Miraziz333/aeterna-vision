@@ -15,7 +15,6 @@ st.markdown("""
         header {visibility: hidden;}
         footer {visibility: hidden;}
         .stAppDeployButton {display:none;}
-
         @keyframes lineGrow {
             0% { transform: scaleY(0); opacity: 0; }
             40% { transform: scaleY(1); opacity: 1; }
@@ -35,43 +34,12 @@ st.markdown("""
             0% { opacity: 0; transform: translateY(8px); }
             100% { opacity: 0.85; transform: translateY(0); }
         }
-
-        .aeterna-hero {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 12px 0 6px 0;
-        }
-        .aeterna-ligature {
-            font-size: 48px;
-            font-weight: 800;
-            color: inherit;
-            line-height: 1;
-            animation: slideLeftSlow 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .aeterna-divider {
-            width: 2px;
-            height: 38px;
-            background-color: currentColor;
-            opacity: 0.6;
-            animation: lineGrow 1.2s ease-out forwards;
-        }
-        .aeterna-wordmark {
-            font-size: 38px;
-            font-weight: 700;
-            letter-spacing: 2.5px;
-            color: inherit;
-            line-height: 1;
-            animation: slideRightSlow 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .aeterna-sub {
-            font-size: 15px;
-            opacity: 0;
-            margin-bottom: 20px;
-            animation: fadeInSubSlow 1.2s ease-out 1.2s forwards;
-        }
+        .aeterna-hero { display: flex; align-items: center; gap: 16px; padding: 12px 0 6px 0; }
+        .aeterna-ligature { font-size: 48px; font-weight: 800; color: inherit; line-height: 1; animation: slideLeftSlow 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .aeterna-divider { width: 2px; height: 38px; background-color: currentColor; opacity: 0.6; animation: lineGrow 1.2s ease-out forwards; }
+        .aeterna-wordmark { font-size: 38px; font-weight: 700; letter-spacing: 2.5px; color: inherit; line-height: 1; animation: slideRightSlow 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .aeterna-sub { font-size: 15px; opacity: 0; margin-bottom: 20px; animation: fadeInSubSlow 1.2s ease-out 1.2s forwards; }
     </style>
-
     <div class="aeterna-hero">
         <div class="aeterna-ligature">æ</div>
         <div class="aeterna-divider"></div>
@@ -114,24 +82,12 @@ if mode == "Выбрать встроенный пример (Демо в 1 кл
             image = Image.open(demo_path).convert("RGB")
             file_label = demo_path
         else:
-            st.warning(f"Файл `{demo_path}` не найден. Укажите точное имя файла в списке DEMO_FILES.")
+            st.warning(f"Файл `{demo_path}` не найден.")
 else:
     uploaded_file = st.file_uploader("Загрузите снимок (PNG, JPG, JPEG)", type=["png", "jpg", "jpeg"])
     if uploaded_file is not None:
         image = Image.open(uploaded_file).convert("RGB")
         file_label = uploaded_file.name
-
-
-def make_comparison_image(orig: Image.Image, seg: Image.Image) -> bytes:
-    w, h = orig.size
-    gap = 20
-    canvas = Image.new("RGB", (w * 2 + gap, h), (255, 255, 255))
-    canvas.paste(orig, (0, 0))
-    canvas.paste(seg, (w + gap, 0))
-    buf = io.BytesIO()
-    canvas.save(buf, format="PNG")
-    return buf.getvalue()
-
 
 if image is not None:
     with st.spinner("Нейросеть анализирует внутреннюю клеточную массу (ICM)..."):
@@ -164,7 +120,6 @@ if image is not None:
         points = [(p["x"], p["y"]) for p in best_pred.get("points", [])]
         if len(points) >= 3:
             draw.polygon(points, fill=(180, 230, 30, 110), outline=(180, 230, 30, 255))
-
             area = 0.0
             perim = 0.0
             n = len(points)
@@ -174,7 +129,6 @@ if image is not None:
                 area += x1 * y2 - x2 * y1
                 perim += math.hypot(x2 - x1, y2 - y1)
             area = abs(area) / 2.0
-
             icm_area_pct = round((area / img_area) * 100, 1)
             if perim > 0:
                 compactness = round((4 * math.pi * area) / (perim ** 2), 2)
@@ -228,80 +182,46 @@ if image is not None:
         st.info(f"📋 **Подтверждённый врачом индекс по шкале Гарднера:** `{gardner_code}`")
 
         doctor_name = st.text_input(
-            "Врач-эмбриолог (ФИО или внутренний ID специалиста):",
+            "Врач-эмбриолог (ФИО или ID специалиста):",
             placeholder="Например: д-р Каримов А.Р. / ID-04"
         )
-        doctor_notes = st.text_area(
-            "Примечание специалиста (необязательно):",
-            placeholder="Комментарий по морфологии бластоцисты или причина корректировки оценки ИИ..."
-        )
-
         verified = st.checkbox(
-            "Подтверждаю, что морфологическая оценка проверена специалистом вручную (Human-in-the-Loop). "
-            "Итоговое клиническое решение принимается врачом."
+            "Подтверждаю, что оценка проверена врачом вручную (Human-in-the-Loop)."
         )
 
-        now_dt = datetime.now()
-        timestamp_str = now_dt.strftime("%d.%m.%Y %H:%M:%S")
-        file_ts = now_dt.strftime("%Y%m%d_%H%M")
-        specialist_label = doctor_name.strip() if doctor_name.strip() else "Не указан (тестовый режим)"
-        notes_label = doctor_notes.strip() if doctor_notes.strip() else "Без дополнительных примечаний"
+        now_str = datetime.now().strftime("%d.%m.%Y %H:%M")
+        doc_str = doctor_name.strip() if doctor_name.strip() else "Не указан (тест)"
 
-        txt_lines = [
-            "====================================================",
-            "ÆTERNA Vision | ПРОТОКОЛ МОРФОМЕТРИЧЕСКОГО АНАЛИЗА",
-            "====================================================",
-            f"Дата и время формирования: {timestamp_str}",
-            f"Файл снимка: {file_label}",
-            f"Специалист (врач-эмбриолог): {specialist_label}",
-            "",
-            "1. ДАННЫЕ АВТОМАТИЧЕСКОГО АНАЛИЗА ИИ (ТОЛЬКО ICM)",
-            f"- Уверенность сегментации: {conf}%",
-            f"- Относительная площадь ICM: {icm_area_pct}%",
-            f"- Индекс компактности ICM (0-1): {compactness}",
-            f"- Предварительный класс ICM (ИИ): {icm_grade_ai}",
-            "",
-            "2. КЛИНИЧЕСКАЯ ВЕРИФИКАЦИЯ ВРАЧА (ШКАЛА ГАРДНЕРА)",
+        txt_report = (
+            f"ÆTERNA Vision | ПРОТОКОЛ АНАЛИЗА БЛАСТОЦИСТЫ\n"
+            f"Дата: {now_str} | Файл: {file_label}\n"
+            f"Врач-эмбриолог: {doc_str}\n\n"
+            f"1. АВТОМАТИЧЕСКИЙ АНАЛИЗ ИИ (ICM):\n"
+            f"- Уверенность: {conf}%\n"
+            f"- Площадь ICM: {icm_area_pct}%\n"
+            f"- Компактность: {compactness}\n"
+            f"- Оценка ИИ: {icm_grade_ai}\n\n"
+            f"2. ВЕРИФИКАЦИЯ ВРАЧА (ШКАЛА ГАРДНЕРА):\n"
+            f"- EXP: {exp_val} | ICM: {icm_val} | TE: {te_val}\n"
+            f"- ИТОГОВЫЙ ИНДЕКС: {gardner_code}\n\n"
+            f"3. СТАТУС: Исследовательский прототип СППВР (RUO).\n"
+            f"Решение и клиническая ответственность принадлежат врачу."
+        )
 
-f"- Стадия расширения (EXP): {exp_val}",
-f"- Внутренняя клеточная масса (ICM): {icm_val}",
-f"- Трофэктодерма (TE): {te_val}",
-f"- ИТОГОВЫЙ ИНДЕКС ГАРДНЕРА: {gardner_code}",
-f"- Примечание врача: {notes_label}",
-"",
-"3. БИОЭТИЧЕСКИЙ И ЮРИДИЧЕСКИЙ СТАТУС (HUMAN-IN-THE-LOOP)",
-"Система ÆTERNA Vision является вспомогательным исследовательским",
-"инструментом (RUO / СППВР) и не является медицинским изделием.",
-"Окончательная оценка и клиническая ответственность принадлежат врачу.",
-"Статус верификации: ПОДТВЕРЖДЕНО СПЕЦИАЛИСТОМ."
-]
-txt_report = "\n".join(txt_lines)
-comparison_png = make_comparison_image(image, annotated_img)
-if verified:
-b1, b2 = st.columns(2)
-with b1:
-st.download_button(
-label="📥 Скачать итоговый клинический протокол (TXT)",
-data=txt_report.encode("utf-8"),
-file_name=f"AETERNA_Protocol_{gardner_code}{file_ts}.txt",
-mime="text/plain",
-use_container_width=True
-)
-with b2:st.download_button(
-label="🖼️ Скачать сравнительный снимок (До / Сегментация PNG)",
-data=comparison_png,
-file_name=f"AETERNA_Segmentation{gardner_code}_{file_ts}.png",
-mime="image/png",
-use_container_width=True
-)
-else:
-st.warning("Отметьте чекбокс верификации выше, чтобы сформировать и скачать итоговый клинический протокол.")
-else:
-st.warning("Нейросеть не обнаружила структуру ICM на данном снимке. Попробуйте другой кадр или проверьте фокусировку.")
+        if verified:
+            st.download_button(
+                label="📥 Скачать итоговый клинический протокол (TXT)",
+                data=txt_report.encode("utf-8"),
+                file_name=f"AETERNA_{gardner_code}.txt",
+                mime="text/plain"
+            )
+        else:
+            st.warning("Отметьте галочку верификации выше, чтобы скачать протокол.")
+    else:
+        st.warning("Структура ICM не обнаружена на снимке.")
+
 st.divider()
 st.caption(
-"🔬 Статус системы: Исследовательский MVP-прототип (v1.0) | Биоэтический протокол ÆTERNA (Human-in-the-Loop). "
-"Демонстрационные снимки являются полностью обезличенными образцами из открытого академического датасета и не содержат "
-"персональных данных пациентов. Система не является зарегистрированным медицинским изделием, оценивает исключительно "
-"морфометрию ICM и не заменяет клиническую экспертизу врача-эмбриолога."
+    "🔬 Статус системы: Исследовательский MVP-прототип (v1.0) | Биоэтический протокол ÆTERNA (Human-in-the-Loop). "
+    "Система не является зарегистрированным медицинским изделием и не заменяет клиническую экспертизу врача-эмбриолога."
 )
