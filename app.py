@@ -82,24 +82,18 @@ st.markdown("""
     </div>
 """, unsafe_allow_html=True)
 
-
-
-col_m1, col_m2, col_m3, col_m4 = st.columns(4)
+col_m1, col_m2, col_m3 = st.columns(3)
 col_m1.metric("Точность сегментации (mAP@50)", "98.1%")
-col_m2.metric("Precision", "100%")
-col_m3.metric("Recall", "90.0%")
-col_m4.metric("Скорость анализа", "14.8 мс")
+col_m2.metric("Полнота обнаружения (Recall)", "90.0%")
+col_m3.metric("Скорость анализа", "14.8 мс")
 
 st.divider()
 
-# ПЕРВУЮ СТРОКУ НЕ ТРОГАЙ — ОНА ДЕРЖИТ ЭКРАН ЧИСТЫМ ПРИ ЗАХОДЕ.
-# В СЛЕДУЮЩИХ ТРЕХ ВПИШИ СВОИ ТОЧНЫЕ ИМЕНА ФАЙЛОВ С GITHUB:
 DEMO_FILES = {
     "— Выберите тестовый снимок из списка —": None,
     "Пример 1 — Отличный эмбрион (Эталон: 3AA | 3-0-0)": "538_01.png",
     "Пример 2 — Пограничный эмбрион (Эталон: 2CB | 2-2-1)": "572_03.png",
     "Пример 3 — Ранняя / Неопределенная стадия (Эталон: 0-3-3)": "577_01.png"
-
 }
 
 st.subheader("1. Выбор снимка бластоцисты")
@@ -127,6 +121,11 @@ else:
         image = Image.open(uploaded_file).convert("RGB")
         file_label = uploaded_file.name
 
+def image_to_base64(img: Image.Image) -> str:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode("utf-8")
+
 if image is not None:
     with st.spinner("Нейросеть анализирует внутреннюю клеточную массу (ICM)..."):
         buffered = io.BytesIO()
@@ -153,11 +152,12 @@ if image is not None:
     compactness = 0.0
     icm_grade_ai = "Не определено"
 
-    for pred in predictions:
-        points = [(p["x"], p["y"]) for p in pred.get("points", [])]
+    if predictions:
+        best_pred = max(predictions, key=lambda x: x.get("confidence", 0))
+        points = [(p["x"], p["y"]) for p in best_pred.get("points", [])]
         if len(points) >= 3:
             draw.polygon(points, fill=(180, 230, 30, 110), outline=(180, 230, 30, 255))
-            
+
             area = 0.0
             perim = 0.0
             n = len(points)
@@ -167,7 +167,7 @@ if image is not None:
                 area += x1 * y2 - x2 * y1
                 perim += math.hypot(x2 - x1, y2 - y1)
             area = abs(area) / 2.0
-            
+
             icm_area_pct = round((area / img_area) * 100, 1)
             if perim > 0:
                 compactness = round((4 * math.pi * area) / (perim ** 2), 2)
@@ -218,47 +218,40 @@ if image is not None:
             te_val = st.selectbox("Трофэктодерма TE (ввод врача):", ["A", "B", "C"], index=1)
 
         gardner_code = f"{exp_val}{icm_val}{te_val}"
-        st.info(f"📋 **Подтвержденный врачом индекс по шкале Гарднера:** **`{gardner_code}`**")
 
-        report_text = f"""====================================================
-æ | ÆTERNA VISION — КЛИНИЧЕСКИЙ ПРОТОКОЛ (СППВР)
-Дата и время анализа: {datetime.now().strftime("%Y-%m-%d %H:%M")}
-Файл исследования: {file_label}
-====================================================
+        st.info(f"📋 **Подтверждённый врачом индекс по шкале Гарднера:** `{gardner_code}`")
 
-1. ДАННЫЕ АВТОМАТИЧЕСКОГО АНАЛИЗА ИИ (СТРУКТУРА ICM):
-- Статус детекции ICM: Обнаружена (Уверенность: {conf}%)
-- Относительная площадь ICM: {icm_area_pct}% от площади кадра
-- Индекс компактности контура: {compactness}
-- Предварительная категория ИИ: {icm_grade_ai}
-
-2. ВЕРИФИКАЦИЯ И ПРАВКИ ВРАЧА-ЭМБРИОЛОГА:
-- Стадия расширения (EXP, ввод врача): {exp_val}
-- Внутренняя клеточная масса (ICM, итоговая): {icm_val}
-- Трофэктодерма (TE, ввод врача): {te_val}
-- Итоговый клинический индекс Гарднера: {gardner_code}
-
-3. БИОЭТИЧЕСКИЙ СТАНДАРТ (HUMAN-IN-THE-LOOP):
-Окончательное клиническое решение о переносе или криоконсервации
-эмбриона принимает исключительно врач-эмбриолог.
-====================================================
-"""
-        st.download_button(
-            label="📥 Скачать итоговый клинический протокол (TXT)",
-            data=report_text,
-            file_name=f"AETERNA_Protocol_{gardner_code}.txt",
-            mime="text/plain"
+        doctor_name = st.text_input(
+            "Врач-эмбриолог (ФИО или внутренний ID специалиста):",
+            placeholder="Например: д-р Каримов А.Р. / ID-04"
         )
-    else:
-        st.warning("Внутренняя клеточная масса (ICM) не обнаружена — структура отсутствует или снимок вне фокуса.")
+        doctor_notes = st.text_area(
+            "Примечание специалиста (необязательно):",
+            placeholder="Комментарий по морфологии бластоцисты или причина корректировки оценки ИИ..."
+        )
 
-st.divider()
-st.caption(
+        verified = st.checkbox(
+            "Подтверждаю, что морфологическая оценка проверена специалистом вручную (Human-in-the-Loop). "
+            "Итоговое клиническое решение принимается врачом."
+        )
 
-    "🔬 **Статус системы: Исследовательский MVP-прототип (v1.0) | Биоэтический протокол ÆTERNA (Human-in-the-Loop).** "
-    "Демонстрационные снимки являются полностью обезличенными образцами из открытого академического датасета "
-    "и не содержат персональных данных пациентов. Система не является зарегистрированным медицинским изделием, "
-    "оценивает исключительно морфометрию ICM и не заменяет клиническую экспертизу врача-эмбриолога."
+        timestamp_str = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
+        specialist_label = doctor_name.strip() if doctor_name.strip() else "Не указан (тестовый режим)"
+        notes_label = doctor_notes.strip() if doctor_notes.strip() else "Без дополнительных примечаний"
 
-
-)
+        txt_report = (
+            f"====================================================\n"
+            f"ÆTERNA Vision | ПРОТОКОЛ МОРФОМЕТРИЧЕСКОГО АНАЛИЗА\n"
+            f"====================================================\n"
+            f"Дата и время формирования: {timestamp_str}\n"
+            f"Файл снимка: {file_label}\n"
+            f"Специалист (врач-эмбриолог): {specialist_label}\n\n"
+            f"1. ДАННЫЕ АВТОМАТИЧЕСКОГО АНАЛИЗА ИИ (ТОЛЬКО ICM)\n"
+            f"- Уверенность сегментации: {conf}%\n"
+            f"- Относительная площадь ICM: {icm_area_pct}%\n"
+            f"- Индекс компактности ICM (0-1): {compactness}\n"
+            f"- Предварительный класс ICM (ИИ): {icm_grade_ai}\n\n"
+            f"2. КЛИНИЧЕСКАЯ ВЕРИФИКАЦИЯ ВРАЧА (ШКАЛА ГАРДНЕРА)\n"
+            f"- Стадия расширения (EXP): {exp_val}\n"
+            f"- Внутренняя клеточная масса (ICM): {icm_val}\n"
+            f"- Трофэктодерма (TE): {te_val}\n"
